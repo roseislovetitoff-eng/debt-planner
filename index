@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>План выхода из долгов v11</title>
+<style>
+:root{--bg:#0d1220;--card:#161d2e;--card2:#1d2740;--tx:#e8edf7;--mut:#8b97b3;--acc:#7dd3a0;--warn:#f0a35e;--bad:#ef7a7a;--strk:#26314d}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font-family:-apple-system,'Segoe UI',Roboto,sans-serif;line-height:1.55;max-width:520px;margin:0 auto;padding:16px 14px 110px}
+h1{font-size:22px;margin:36px 0 6px;text-align:center}
+h2{font-size:17px;margin:0 0 10px;color:#cfe3ff}
+h3{font-size:15px;margin:14px 0 8px;color:#cfe3ff}
+.sub{color:var(--mut);font-size:13px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--strk);border-radius:14px;padding:14px;margin-bottom:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.row>div{flex:1;min-width:130px}
+label{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}
+.inp{background:var(--card2);border:1px solid var(--strk);border-radius:8px;color:var(--tx);padding:9px 11px;font-size:14px;width:100%}
+.inp:focus{outline:2px solid var(--acc)}
+.btn{background:var(--acc);border:none;color:#08131c;border-radius:8px;padding:9px 16px;font-weight:600;font-size:14px;cursor:pointer}
+.btn2{background:transparent;border:1px solid var(--acc);color:var(--acc);border-radius:8px;padding:8px 14px;font-weight:600;font-size:13px;cursor:pointer}
+.mini{font-size:13px;color:var(--mut);margin-top:6px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}
+.tile{background:var(--card);border:1px solid var(--strk);border-radius:14px;padding:14px;min-width:0}
+.tile.wide{grid-column:1/-1}
+.tl{font-size:12px;color:var(--mut);margin-bottom:4px}
+.big{font-size:20px;font-weight:700;margin-bottom:2px}
+.sub2{font-size:12px;color:var(--mut)}
+.bar{height:8px;background:var(--strk);border-radius:4px;overflow:hidden;margin:8px 0 6px}
+.bar i{display:block;height:100%;background:var(--acc)}
+#tapbar{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:calc(100% - 28px);max-width:492px;display:flex;border-radius:18px;background:var(--card2);border:1px solid var(--strk);box-shadow:0 8px 30px rgba(0,0,0,.45);overflow:hidden;z-index:10}
+.tapbtn{flex:1;background:transparent;border:none;color:var(--mut);font-size:14px;font-weight:600;padding:13px 8px;cursor:pointer;font-family:inherit}
+.tapbtn.on{color:#08131c;background:var(--acc)}
+.floor{display:block;width:100%;background:var(--card);border:1px solid var(--strk);border-radius:16px;color:var(--tx);padding:18px;font-size:16px;font-weight:600;text-align:left;cursor:pointer;margin-bottom:14px;font-family:inherit}
+.floor .sub2{margin-top:4px;font-weight:400}
+.floor.dis{opacity:.45}
+.badge{display:inline-block;background:var(--card2);border:1px solid var(--strk);border-radius:10px;padding:2px 8px;font-size:11px;color:var(--mut);margin-left:8px;vertical-align:middle}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;flex:0 0 auto}
+.ev{display:flex;align-items:center;padding:6px 0;border-bottom:1px solid var(--strk);font-size:13px}
+.ev span:last-child{flex:1}
+.tx{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--strk);font-size:13px;align-items:center}
+.tx .mini{margin:0}
+.planrow{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--strk);font-size:13px}
+#toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:var(--card2);border:1px solid var(--acc);border-radius:10px;padding:10px 16px;font-size:13px;display:none;z-index:20;max-width:90%}
+.warn{color:var(--warn)} .badc{color:var(--bad)} .okc{color:var(--acc)}
+footer{margin-top:8px}
+a{color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:5px 4px;border-bottom:1px solid var(--strk);text-align:left;color:var(--tx)}
+th{color:var(--mut);font-weight:600;font-size:12px}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<div id="floors">
+  <h1>План выхода из долгов</h1>
+  <p class="sub" style="text-align:center">Выберите этаж</p>
+  <button class="floor" onclick="setFloor(1)">🏢 Этаж 1 · Закрытие долгов<div class="sub2">кредитки, кредиты, платежи, траты и план выхода из ямы</div></button>
+  <button class="floor dis" onclick="toast('Этаж 2 в разработке — откроется позже')">🐷 Этаж 2 · Накопления<span class="badge">в разработке</span><div class="sub2">подушка, цели и вклады — откроется позже</div></button>
+</div>
+<div id="app" style="display:none">
+  <h1>План выхода из долгов</h1>
+  <p class="sub" style="text-align:center">v11 · обзор / тратник / план · данные хранятся локально</p>
+  <div id="tab-overview"></div>
+  <div id="tab-tracker" style="display:none"></div>
+  <div id="tab-plan" style="display:none"></div>
+  <footer>
+    <div class="row" style="margin-top:14px">
+      <div><button class="btn2" style="width:100%" onclick="doExport()">Экспорт</button></div>
+      <div><button class="btn2" style="width:100%" onclick="$('impf').click()">Импорт</button></div>
+      <div><button class="btn2" style="width:100%" onclick="doReset()">Сбросить всё</button></div>
+    </div>
+    <input type="file" id="impf" accept=".json" style="display:none" onchange="doImport(this)">
+    <p class="mini" style="text-align:center">v11 · обзор / тратник / план · данные хранятся локально · <a href="#" onclick="setFloor(0);return false">сменить этаж</a></p>
+  </footer>
+</div>
+<div id="tapbar" style="display:none">
+  <button class="tapbtn on" id="tb0" onclick="setTab(0)">📊 Обзор</button>
+  <button class="tapbtn" id="tb1" onclick="setTab(1)">🧮 Тратник</button>
+  <button class="tapbtn" id="tb2" onclick="setTab(2)">🗓 План</button>
+</div>
+<div id="toast"></div>
+<script>
+'use strict';
+const R2=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:0});
+const R2f=n=>n.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2});
+const $=id=>document.getElementById(id);
+const today=new Date(); today.setHours(0,0,0,0);
+const iso=d=>d.toISOString().slice(0,10);
+const TODAY=iso(today);
+
+function fresh(){return{cash:0,fact:[],plans:[],cards:[],loans:[],payments:[],
+  cushion:{sum:0,goal:0},budget:{income:null,must:null,days:''},autopilot:{day:15,sum:null},floor:0}}
+let S=fresh();
+try{const s=localStorage.getItem('debtplanner_v11');if(s)S=Object.assign(S,JSON.parse(s));}catch(e){}
+function save(){try{localStorage.setItem('debtplanner_v11',JSON.stringify(S));}catch(e){}}
+function toast(t){const el=$('toast');el.textContent=t;el.style.display='block';setTimeout(()=>el.style.display='none',2200);}
+function setFloor(f){S.floor=f;save();$('floors').style.display=f?'none':'block';$('app').style.display=f?'block':'none';$('tapbar').style.display=f?'flex':'none';if(f)render();}
+function setTab(t){['tab-overview','tab-tracker','tab-plan'].forEach((id,i)=>$(id).style.display=i===t?'block':'none');
+  [0,1,2].forEach(i=>$('tb'+i).classList.toggle('on',i===t));window.scrollTo(0,0);}
+function render(){renderOverview();renderTracker();renderPlan();}
+
+/* ---------- движок ---------- */
+function cardTotal(c){return c.blocks.reduce((a,b)=>a+(+b.sum||0),0)+(+c.other||0);}
+function allDebt(){return S.cards.reduce((a,c)=>a+cardTotal(c),0)+S.loans.reduce((a,l)=>a+(+l.balance||0),0);}
+function leak(b,startISO){return b.due&&b.due<startISO;}
+function simulateCard(c,P,startISO){
+  const rate=(+c.rate||0)/12/100;
+  let blocks=c.blocks.map(b=>({rem:+b.sum||0,due:b.due,leaked:leak(b,startISO)}));
+  let other=+c.other||0, totalPaid=0, principal=blocks.reduce((a,b)=>a+b.rem,0)+other;
+  let d=new Date(startISO+'T00:00:00'); let n=0;
+  while(blocks.reduce((a,b)=>a+b.rem,0)+other>1&&n<700){
+    n++;
+    const monthStart=new Date(d.getFullYear(),d.getMonth(),1);
+    blocks.forEach(b=>{if(!b.leaked&&b.rem>0&&b.due&&b.due<iso(monthStart)){b.leaked=true;other+=b.rem;}});
+    other*=1+rate;
+    const pay=(n===1?(Math.min(+c.payDay||15,28)>=d.getDate()):1)?P:0;
+    totalPaid+=pay;
+    blocks.sort((x,y)=>(x.due||'9999')<(y.due||'9999')?-1:1);
+    for(const b of blocks){if(pay<=0)break;if(b.rem>0&&b.leaked){const t=Math.min(pay,b.rem);b.rem-=t;pay-=t;}}
+    for(const b of blocks){if(pay<=0)break;if(b.rem>0&&!b.leaked){const t=Math.min(pay,b.rem);b.rem-=t;pay-=t;}}
+    other-=pay;if(other<0)other=0;
+    d=new Date(d.getFullYear(),d.getMonth()+1,1);
+  }
+  return{date:d,totalPaid,overpay:totalPaid-principal};
+}
+function aggregate(P,startISO){
+  const tot=allCardsDebt(); if(tot<=0)return null;
+  let worst=null;
+  S.cards.forEach(c=>{const share=P*(cardTotal(c)/tot);const r=simulateCard(c,share,startISO);if(!worst||r.date>worst.date)worst=r;});
+  return worst;
+}
+function allCardsDebt(){return S.cards.reduce((a,c)=>a+cardTotal(c),0);}
+function loanMonths(l){
+  const bal=(+l.balance||0)-(+l.paid||0),pay=(+l.pay||0);
+  if(pay<=0)return null;const r=(+l.rate||0)/12/100;
+  if(r<=0)return Math.ceil(bal/pay);
+  const k=Math.log(pay/(pay-bal*r))/Math.log(1+r);
+  return isFinite(k)&&k>0?Math.ceil(k):null;
+}
+function planDebt(P){return aggregate(P,TODAY);}
+
+/* ---------- факт и планы ---------- */
+function monthStart(d){return d.slice(0,7)+'-01';}
+function factOfMonth(m){return S.fact.filter(t=>t.d.slice(0,7)===m);}
+const INCOME_WORDS=['зп','аванс','премия','подработк','подарок','возврат','кэшбек','кешбек','доход'];
+function isIncome(name){const n=name.toLowerCase();return INCOME_WORDS.some(w=>n.startsWith(w)||n.includes(w));}
+function addFact(name,sum,forceIncome){
+  S.fact.push({d:TODAY,name,sum:Math.abs(+sum||0),income:forceIncome||isIncome(name)});
+  save();render();
+}
+function parsePhrase(s){
+  const out=[];const re=/([^\d\n]+?)\s*(\d[\d\s]*(?:[.,]\d{1,2})?)(?=\s|$)/g;let m;
+  while((m=re.exec(s))){const name=m[1].trim().replace(/[,;]+$/,'');const num=+m[2].replace(/\s/g,'').replace(',','.');
+    if(name&&num)out.push([name,num]);}
+  return out;
+}
+function freeNow(){return +S.cash||0;}
+function plansBetween(a,b,dir){return S.plans.filter(p=>!p.done&&p.d>=a&&p.d<=b&&(dir==='in'?p.income:!p.income));}
+function monthEndOf(d){const y=+d.slice(0,4),m=+d.slice(5,7);return iso(new Date(y,m,0));}
+function forecast(){
+  const rows=[];let cash=freeNow();
+  let d=new Date(today.getFullYear(),today.getMonth(),1);
+  for(let i=0;i<3;i++){
+    const ms=iso(d),me=iso(new Date(d.getFullYear(),d.getMonth()+1,0));
+    const inc=plansBetween(i===0?TODAY:ms,me,'in').reduce((a,p)=>a+p.sum,0);
+    const exp=plansBetween(i===0?TODAY:ms,me,'out').reduce((a,p)=>a+p.sum,0);
+    let pay=0;
+    if(S.autopilot.sum&&(i>0||today.getDate()<+S.autopilot.day))pay+=+S.autopilot.sum;
+    cash+=inc-exp-pay;
+    rows.push({m:ms.toLocaleString?ms:ms,inc,exp,pay,end:cash,label:d.toLocaleString('ru-RU',{month:'long'})});
+    d=new Date(d.getFullYear(),d.getMonth()+1,1);
+  }
+  return rows;
+}
+
+/* ---------- обзор ---------- */
+function renderOverview(){
+  const el=$('tab-overview');const f=forecast();
+  const free=f[0]?R2f(f[0].end):R2f(freeNow());
+  let h='<div class="tiles">';
+  h+='<div class="tile wide"><div class="tl">СВОБОДНЫЕ ДЕНЬГИ</div><div class="big okc">'+R2f(freeNow())+' ₽</div>';
+  h+='<div class="sub2">прогноз на конец месяца: <b class="okc">'+free+' ₽</b> · <span class="mini">смахни историю: таблица прогноза во вкладке План</span></div>';
+  h+='<div class="row" style="margin-top:10px;margin-bottom:0"><div style="min-width:0"><button class="btn" style="width:100%" onclick="askAddCash()">+ Внести</button></div></div></div>';
+  h+='<div class="tile"><div class="tl">ПОДУШКА</div><div class="big">'+R2(S.cushion.sum)+' ₽</div>';
+  if(S.cushion.goal>0){const p=Math.min(100,Math.round(S.cushion.sum/S.cushion.goal*100));
+    h+='<div class="bar"><i style="width:'+p+'%"></i></div><div class="sub2">'+p+'% от цели '+R2(S.cushion.goal)+' ₽</div>';}
+  else h+='<div class="sub2">цель не задана — во вкладке План</div>';
+  h+='<div class="row" style="margin-top:10px;margin-bottom:0"><div style="min-width:0"><button class="btn" style="width:100%" onclick="askAddCushion()">+ Внести</button></div></div></div>';
+  S.cards.forEach((c,ci)=>{
+    const tot=cardTotal(c);if(tot<=0&&c.blocks.length===0)return;
+    const nb=c.blocks.filter(b=>b.due>=TODAY||!b.paid).sort((x,y)=>(x.due||'9999')<(y.due||'9999')?-1:1)[0];
+    const paid=c.blocks.reduce((a,b)=>a+(+b.paidSum||0),0),was=c.blocks.reduce((a,b)=>a+(+b.sum||0),0);
+    const p=was>0?Math.min(100,Math.round(paid/was*100)):0;
+    h+='<div class="tile"><div class="tl">'+(c.name||'Кредитка').toUpperCase()+' · КРЕДИТКА</div>';
+    h+='<div class="big">'+R2(tot)+' ₽</div>';
+    if(was>0){h+='<div class="bar"><i style="width:'+p+'%"></i></div><div class="sub2">внесено '+R2(paid)+' / было '+R2(was)+' · '+p+'%</div>';}
+    if(nb)h+='<div class="sub2">ближайший блок: '+R2(nb.sum)+' ₽ до '+(nb.due?nb.due.split('-').reverse().join('.'):'—')+'</div>';
+    h+='<div class="row" style="margin-top:10px;margin-bottom:0"><div style="min-width:0"><button class="btn" style="width:100%" onclick="askPayCard('+ci+')">+ Внести</button></div></div></div>';
+  });
+  S.loans.forEach((l,li)=>{
+    const bal=(+l.balance||0)-(+l.paid||0);const m=loanMonths(l);
+    h+='<div class="tile"><div class="tl">'+(l.name||'Кредит').toUpperCase()+' · КРЕДИТ</div>';
+    h+='<div class="big">'+R2(bal)+' ₽</div><div class="sub2">платёж '+R2(l.pay)+' ₽/мес'+(m?' · до погашения ≈ '+m+' мес':'')+'</div>';
+    h+='<div class="row" style="margin-top:10px;margin-bottom:0"><div style="min-width:0"><button class="btn" style="width:100%" onclick="askPayLoan('+li+')">+ Внести</button></div></div></div>';
+  });
+  if(!S.cards.length&&!S.loans.length)h+='<div class="tile wide"><div class="sub2">Долги пока не внесены. Они заводятся во вкладке «План» — там же считаются дата свободы и переплата.</div></div>';
+  h+='</div>';
+  const pending=S.plans.filter(p=>!p.done&&p.d<=TODAY&&!p.income);
+  if(pending.length){h+='<div class="card"><h2>Ждут оплаты</h2><p class="sub">Даты наступили — подтвердите, что заплатили</p>';
+    pending.forEach(p=>{h+='<div class="planrow"><span>'+p.name+' · '+R2(p.sum)+' ₽ · до '+p.d.split('-').reverse().join('.')+'</span><span style="white-space:nowrap"><button class="btn2" onclick="markPaid('+p.id+')">оплатил</button> <button class="btn2" onclick="delPlan('+p.id+')">✕</button></span></div>';});
+    h+='</div>';}
+  el.innerHTML=h;
+}
+function askAddCash(){const v=prompt('Сколько добавить к деньгам сейчас, ₽ (можно минус, если сняли)');if(v===null)return;const n=+v.replace(/\s/g,'').replace(',','.');if(!isFinite(n))return;S.cash=(+S.cash||0)+n;save();render();toast('Деньги сейчас: '+R2f(S.cash)+' ₽');}
+function askAddCushion(){const v=prompt('Сумма в подушку, ₽');if(v===null)return;const n=+v.replace(/\s/g,'').replace(',','.');if(!isFinite(n)||n<=0)return;S.cushion.sum=(+S.cushion.sum||0)+n;save();render();toast('В подушке: '+R2f(S.cushion.sum)+' ₽');}
+function askPayCard(ci){const c=S.cards[ci];const v=prompt('Сумма внесения на «'+(c.name||'кредитку')+'», ₽');if(v===null)return;const n=+v.replace(/\s/g,'').replace(',','.');if(!isFinite(n)||n<=0)return;
+  const blocks=c.blocks.filter(b=>!b.paidFull).sort((x,y)=>(x.due||'9999')<(y.due||'9999')?-1:1);
+  let rest=n;
+  for(const b of blocks){if(rest<=0)break;const brem=(+b.sum||0)-(+b.paidSum||0);if(brem<=0)continue;const t=Math.min(rest,brem);b.paidSum=(+b.paidSum||0)+t;if(b.paidSum>=+b.sum)b.paidFull=true;rest-=t;}
+  if(rest>0)c.other=(+c.other||0)-rest;
+  S.cash=(+S.cash||0)-n;S.payments.push({d:TODAY,sum:n,target:c.name||'Кредитка'});
+  save();render();toast('Внесено '+R2(n)+' ₽ · деньги сейчас: '+R2f(S.cash)+' ₽');}
+function askPayLoan(li){const l=S.loans[li];const v=prompt('Сумма платежа по «'+(l.name||'кредиту')+'», ₽');if(v===null)return;const n=+v.replace(/\s/g,'').replace(',','.');if(!isFinite(n)||n<=0)return;
+  l.paid=(+l.paid||0)+n;S.cash=(+S.cash||0)-n;S.payments.push({d:TODAY,sum:n,target:l.name||'Кредит'});save();render();toast('Внесено '+R2(n)+' ₽');}
+
+/* ---------- тратник ---------- */
+function renderTracker(){
+  const el=$('tab-tracker');
+  let h='<div class="card"><h2>Деньги сейчас</h2><p class="sub">Запас, а не поток. Правьте руками раз в неделю — сверка с выпиской банка.</p>';
+  h+='<div class="row"><div><label>Наличные + счета, ₽</label><input class="inp" id="cashInp" type="number" value="'+(S.cash||'')+'"></div><div style="align-self:end"><button class="btn" onclick="saveCash()">Сохранить</button></div></div></div>';
+  const pend=S.plans.filter(p=>!p.done&&p.d<=TODAY);
+  h+='<div class="card"><h2>Планы</h2><p class="sub">Заведомо известные доходы и траты с датами. Когда дата наступила — жмёте «оплатил», и трата уходит в факт, а прогноз пересчитывается.</p>';
+  h+='<div class="row"><div><label>Название</label><input class="inp" id="plName" placeholder="ЖКХ"></div><div><label>Дата</label><input class="inp" id="plDate" type="date" value="'+TODAY+'"></div><div><label>Сумма, ₽</label><input class="inp" id="plSum" type="number" placeholder="10000"></div></div>';
+  h+='<div class="row"><div><label>+ доход (галочка — это поступление)</label><input type="checkbox" id="plInc" style="transform:scale(1.4)"></div><div style="align-self:end"><button class="btn" onclick="addPlan()">+ план</button></div></div>';
+  if(S.plans.length){
+    const list=[...S.plans].sort((a,b)=>a.d<b.d?-1:1);
+    list.forEach(p=>{const due=!p.done&&p.d<=TODAY;
+      h+='<div class="planrow"><span><span class="dot" style="background:'+(p.income?'var(--acc)':(due?'var(--warn)':'var(--mut)'))+'"></span>'+p.name+' · '+R2(p.sum)+' ₽ · '+p.d.split('-').reverse().join('.')+(p.income?' · доход':'')+(p.done?' · <span class="okc">оплачено</span>':'')+'</span><span style="white-space:nowrap">'+
+      (due?'<button class="btn2" onclick="markPaid('+p.id+')">оплатил</button> ':'')+'<button class="btn2" onclick="delPlan('+p.id+')">✕</button></span></div>';});
+  }
+  h+='</div>';
+  h+='<div class="card"><h2>Тратник: копим факт</h2><p class="sub">Пишите фразой, по несколько трат сразу: «обед 500 дорога 100». Доходы тоже сюда: «зп 90000» или «премия 25000». Начните с сегодняшнего дня: каждая мелочь считается.</p>';
+  h+='<div class="row"><div style="flex:3;min-width:180px"><input class="inp" id="txInp" placeholder="кофе 250 дорога 60"></div><div style="align-self:end;min-width:60px"><button class="btn" onclick="addTx()">+</button></div></div>';
+  const m=TODAY.slice(0,7);const fm=factOfMonth(m);
+  const inc=fm.filter(t=>t.income).reduce((a,t)=>a+t.sum,0),exp=fm.filter(t=>!t.income).reduce((a,t)=>a+t.sum,0);
+  h+='<p class="mini">за месяц: доходы <span class="okc">+'+R2(inc)+' ₽</span>, траты <span class="badc">−'+R2(exp)+' ₽</span></p><div style="margin-top:8px">';
+  fm.slice().reverse().slice(0,25).forEach(t=>{h+='<div class="tx"><span>'+(t.income?'<span class="okc">▲':'<span class="badc">▼')+' '+t.name+'</span></span><span>'+(t.income?'+':'−')+R2(t.sum)+' ₽ <button class="btn2" style="padding:2px 8px;margin-left:6px" onclick="delFact('+t.id+')">✕</button></span></div>';});
+  h+='</div></div>';
+  h+='<div class="card"><h2>Платежи: отмечаем внесённое</h2><p class="sub">Фактические взносы по долгам. Проценты, начисленные банком, вносите правкой остатка во вкладке «План».</p>';
+  S.payments.slice(-8).reverse().forEach(p=>{h+='<div class="tx"><span>'+p.d.split('-').reverse().join('.')+' · '+p.target+'</span><span>−'+R2(p.sum)+' ₽</span></div>';});
+  if(!S.payments.length)h+='<p class="mini">Пока пусто — первый взнос ждёт 15-го (автопилот).</p>';
+  h+='</div>';
+  el.innerHTML=h;
+}
+let uid=1000;function nid(){return ++uid;}
+function addTx(){const v=$('txInp').value.trim();if(!v)return;const pairs=parsePhrase(v);if(!pairs.length){toast('Не понял фразу — напишите «обед 500»');return;}pairs.forEach(p=>addFact(p[0],p[1]));$('txInp').value='';toast('Записал: '+pairs.map(p=>p[0]+' '+R2(p[1])).join(', '));}
+function delFact(id){S.fact=S.fact.filter(t=>t.id!==id);save();render();}
+function saveCash(){S.cash=+$('cashInp').value||0;save();render();toast('Деньги сейчас: '+R2f(S.cash)+' ₽');}
+function addPlan(){const n=$('plName').value.trim(),d=$('plDate').value,s=+$('plSum').value||0;if(!n||!d||s<=0){toast('Заполните название, дату и сумму');return;}
+  S.plans.push({id:nid(),name:n,d,sum:s,income:$('plInc').checked,done:false});$('plName').value='';$('plSum').value='';$('plInc').checked=false;save();render();toast('План записан');}
+function delPlan(id){S.plans=S.plans.filter(p=>p.id!==id);save();render();}
+function markPaid(id){const p=S.plans.find(x=>x.id===id);if(!p)return;p.done=true;S.cash=(+S.cash||0)+(p.income?p.sum:-p.sum);S.fact.push({id:nid(),d:TODAY,name:p.name,sum:p.sum,income:p.income});save();render();toast(p.name+': '+(p.income?'+':'−')+R2(p.sum)+' ₽ учтено');}
+
+/* ---------- план ---------- */
+function renderPlan(){
+  const el=$('tab-plan');
+  let h='<div class="card"><h2>Долги</h2><p class="sub">Кредитка: общий остаток как в приложении банка и блоки грейса (сумма + «внести до»). «Прочий остаток» считается сам. Кредит — фикс-платёж.</p>';
+  S.cards.forEach((c,ci)=>{
+    h+='<h3>'+(c.name||'Кредитка')+' · остаток '+R2(cardTotal(c))+' ₽</h3>';
+    h+='<div class="row"><div><label>Название</label><input class="inp" value="'+(c.name||'')+'" onchange="S.cards['+ci+'].name=this.value;save();render()"></div><div><label>Общий остаток, ₽</label><input class="inp" type="number" value="'+(c.total||'')+'" onchange="S.cards['+ci+'].total=+this.value||0;save();render()"></div><div><label>Ставка, %</label><input class="inp" type="number" value="'+(c.rate||'')+'" onchange="S.cards['+ci+'].rate=+this.value||0;save();render()"></div><div><label>День платежа</label><input class="inp" type="number" min="1" max="28" value="'+(c.payDay||15)+'" onchange="S.cards['+ci+'].payDay=+this.value||15;save();render()"></div></div>';
+    c.blocks.forEach((b,bi)=>{
+      h+='<div class="row"><div><label>Блок, ₽</label><input class="inp" type="number" value="'+(b.sum||'')+'" onchange="S.cards['+ci+'].blocks['+bi+'].sum=+this.value||0;save();render()"></div><div><label>Внести до</label><input class="inp" type="date" value="'+(b.due||'')+'" onchange="S.cards['+ci+'].blocks['+bi+'].due=this.value;save();render()"></div></div>';});
+    h+='<div class="mini">прочий остаток: '+R2(+c.other||0)+' ₽ <button class="btn2" style="padding:2px 8px" onclick="delCard('+ci+')">удалить карту</button></div>';
+  });
+  h+='<div class="row" style="margin-top:10px"><div><button class="btn2" style="width:100%" onclick="addCard()">+ Кредитка</button></div><div><button class="btn2" style="width:100%" onclick="addLoan()">+ Кредит (фикс-платёж)</button></div></div>';
+  S.loans.forEach((l,li)=>{
+    h+='<h3>'+(l.name||'Кредит')+' · остаток '+R2((+l.balance||0)-(+l.paid||0))+' ₽</h3>';
+    h+='<div class="row"><div><label>Название</label><input class="inp" value="'+(l.name||'')+'" onchange="S.loans['+li+'].name=this.value;save();render()"></div><div><label>Остаток, ₽</label><input class="inp" type="number" value="'+(l.balance||'')+'" onchange="S.loans['+li+'].balance=+this.value||0;save();render()"></div><div><label>Ставка, %</label><input class="inp" type="number" value="'+(l.rate||'')+'" onchange="S.loans['+li+'].rate=+this.value||0;save();render()"></div><div><label>Платёж, ₽/мес</label><input class="inp" type="number" value="'+(l.pay||'')+'" onchange="S.loans['+li+'].pay=+this.value||0;save();render()"></div></div>';
+    h+='<div class="mini"><button class="btn2" style="padding:2px 8px" onclick="delLoan('+li+')">удалить кредит</button></div>';
+  });
+  h+='</div>';
+
+  const P=+S.planAmount||20000;
+  const r=planDebt(P);
+  h+='<div class="card"><h2>План: когда закончится яма</h2>';
+  h+='<div class="row"><div><label>Сколько реально вносите на кредитки в месяц, ₽</label><input class="inp" type="number" value="'+P+'" onchange="S.planAmount=+this.value||0;save();render()"></div><div><label>Подушка: цель, ₽ (0 — не копить)</label><input class="inp" type="number" value="'+(S.cushion.goal||'')+'" onchange="S.cushion.goal=+this.value||0;save();render()"></div></div>';
+  if(r&&allCardsDebt()>0){
+    h+='<div class="tiles" style="margin-top:10px">';
+    h+='<div class="tile"><div class="tl">ДАТА СВОБОДЫ</div><div class="big okc">'+r.date.toLocaleDateString('ru-RU',{month:'long',year:'numeric'})+'</div></div>';
+    h+='<div class="tile"><div class="tl">ПЕРЕПЛАТА</div><div class="big warn">≈'+R2(Math.max(0,r.overpay))+' ₽</div></div>';
+    h+='</div>';
+    h+='<p class="mini">Каждые +5 000 ₽ к платежу срезают месяцы и десятки тысяч переплаты. Подушка копится параллельно: до 25% взноса, пока цель не достигнута.</p>';
+    const mr=aggregate(Math.max(1000,Math.round(allCardsDebt()*0.03)),TODAY);
+    h+='<p class="mini">Минималка банка (3% от долга): при ставке 40% годовых месячные проценты — 3,33% долга, то есть больше платежа. Долг не гаснет, а растёт — поэтому вносите больше минимума.</p>';
+  } else h+='<p class="mini">Внесите кредитку или кредит — и здесь появится дата свободы и переплата.</p>';
+  h+='</div>';
+
+  h+='<div class="card"><h2>Прогноз свободных денег</h2><p class="sub">«Сейчас» плюс планы на будущие месяцы. План становится фактом кнопкой «оплатил».</p><table><tr><th>Месяц</th><th>Поступления</th><th>Траты</th><th>На конец</th></tr>';
+  forecast().forEach(f=>{h+='<tr><td>'+f.label+'</td><td class="n okc">+'+R2(f.inc)+'</td><td class="n badc">−'+R2(f.exp+f.pay)+'</td><td class="n"><b>'+R2f(f.end)+'</b></td></tr>';});
+  h+='</table><p class="mini">Внесённые планы — это то, что заведомо известно: ЖКХ 15-го, аренда 10-го, зарплата 10-го. Остальное живёт в тратнике.</p></div>';
+
+  h+='<div class="card"><h2>Календарь на 90 дней</h2><p class="sub">Дедлайны блоков (красным), планы (оранжевым), платежи и доходы (зелёным). Сошедшиеся в один день события — риск кассового разрыва.</p>';
+  const evs=[];const end=new Date(today);end.setDate(end.getDate()+90);
+  S.cards.forEach(c=>c.blocks.forEach(b=>{if(b.due&&b.due>=TODAY&&b.due<=iso(end)&&(+b.sum||0)-(+b.paidSum||0)>0)evs.push({d:b.due,t:'дедлайн блока '+(c.name||'')+': '+R2(b.sum)+' ₽',c:'var(--bad)'});}));
+  S.loans.forEach(l=>{if(l.payDay&&l.pay)for(let i=0;i<3;i++){const dd=new Date(today.getFullYear(),today.getMonth()+i,Math.min(+l.payDay||15,28));if(iso(dd)>=TODAY)evs.push({d:iso(dd),t:'платёж '+(l.name||'кредит')+' '+R2(l.pay)+' ₽',c:'var(--acc)'});}});
+  S.plans.forEach(p=>{if(!p.done&&p.d>=TODAY&&p.d<=iso(end))evs.push({d:p.d,t:(p.income?'+ ':'')+p.name+' '+R2(p.sum)+' ₽',c:p.income?'var(--acc)':'var(--warn)'});});
+  if(S.autopilot.sum)for(let i=0;i<3;i++){const dd=new Date(today.getFullYear(),today.getMonth()+i,Math.min(+S.autopilot.day||15,28));if(iso(dd)>=TODAY)evs.push({d:iso(dd),t:'автопилот: взнос '+R2(S.autopilot.sum)+' ₽',c:'var(--acc)'});}
+  evs.sort((a,b)=>a.d<b.d?-1:1);
+  let last='';
+  evs.forEach(e=>{const dd=e.d.split('-').reverse().join('.');if(dd!==last){last=dd;h+='<p style="margin:8px 0 2px;font-weight:600;font-size:13px">'+dd+'</p>';}
+    h+='<div class="ev"><span class="dot" style="background:'+e.c+'"></span><span>'+e.t+'</span></div>';});
+  if(!evs.length)h+='<p class="mini">Событий пока нет — заведите долги и планы.</p>';
+  h+='</div>';
+
+  h+='<div class="card"><h2>Бюджет (необязательно)</h2><p class="sub">Проверка реалистичности. Если не заполнять, план берёт «свободно» из тратника.</p>';
+  h+='<div class="row"><div><label>Доход в месяц, ₽</label><input class="inp" type="number" value="'+(S.budget.income||'')+'" onchange="S.budget.income=+this.value||null;save();render()"></div><div><label>Обязательные траты, ₽</label><input class="inp" type="number" value="'+(S.budget.must||'')+'" onchange="S.budget.must=+this.value||null;save();render()"></div><div><label>Дни дохода</label><input class="inp" value="'+(S.budget.days||'')+'" placeholder="10, 15, 25" onchange="S.budget.days=this.value;save();render()"></div></div></div>';
+  h+='<div class="card"><h2>Автопилот (вместо силы воли)</h2><p class="sub">Платёж уезжает в день зарплаты, до того как «вдруг понадобятся деньги».</p>';
+  h+='<div class="row"><div><label>Число месяца (1–28)</label><input class="inp" type="number" id="apD" value="'+(S.autopilot.day||15)+'"></div><div><label>Сумма, ₽</label><input class="inp" type="number" id="apS" value="'+(S.autopilot.sum||'')+'"></div><div style="align-self:end"><button class="btn" onclick="saveAp()">Сохранить</button></div></div></div>';
+  h+='<input type="hidden" id="apD" value="'+(S.autopilot.day||15)+'"><input type="hidden" id="apS" value="'+(S.autopilot.sum||'')+'"></div>';
+  h+='<div class="card"><h2>Проверка микрозайма: законный потолок</h2><p class="sub">Переплата по займу до года ограничена: с 01.07.2023 — не более 130% от суммы займа (до этого — 100%).</p>';
+  h+='<div class="row"><div><label>Сколько взяли, ₽</label><input class="inp" id="mz1" type="number"></div><div><label>Сколько уже отдали, ₽</label><input class="inp" id="mz2" type="number"></div><div><label>Дата договора</label><input class="inp" id="mz3" type="date"></div><div style="align-self:end"><button class="btn" onclick="checkMz()">Проверить</button></div></div><p class="mini" id="mzOut"></p></div>';
+  h+='<details class="card"><summary>Честное предупреждение</summary><p class="mini">Этот инструмент работает, если доход покрывает жизнь, а долги тяжёлые, но управляемые. Если платежи уже не вытягивают — это тема для реструктуризации или банкротства, и там нужен юрист. Расчёт упрощённый: банк начисляет проценты по датам операций, а после протечки грейса — задним числом, с даты каждой покупки. Сверяйте первый месяц плана с выпиской.</p></details>';
+  el.innerHTML=h;
+  // восстановить значения бюджетных полей
+}
+function saveAp(){S.autopilot.day=+$('apD').value||15;S.autopilot.sum=+$('apS').value||0;save();render();toast('Правило сохранено');}
+function addCard(){S.cards.push({name:'',total:null,rate:40,payDay:15,blocks:[],other:0});save();render();}
+function addLoan(){S.loans.push({name:'',balance:null,rate:20,pay:null,payDay:15,paid:0});save();render();}
+function delCard(i){S.cards.splice(i,1);save();render();}
+function delLoan(i){S.loans.splice(i,1);save();render();}
+function checkMz(){const a=+$('mz1').value||0,b=+$('mz2').value||0,d=$('mz3').value;
+  if(!a||!d){$('mzOut').textContent='Заполните сумму и дату договора';return;}
+  const limit=a*(new Date(d)>=new Date('2023-07-01')?2.3:2.0);
+  $('mzOut').textContent=b>=limit+a?'✅ Потолок соблюден: вернуть по закону не больше '+R2(limit+a)+' ₽.':'⚠️ Уплачено '+R2(b)+' ₽. Законный потолок: вернуть не больше '+R2(limit+a)+' ₽ (130% от суммы с 01.07.2023).';
+}
+function doExport(){const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='plan_'+TODAY+'.json';a.click();}
+function doImport(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{S=Object.assign(fresh(),JSON.parse(r.result));save();render();toast('Импортировано');}catch(e){toast('Файл не читается');}};r.readAsText(f);}
+function doReset(){if(confirm('Стереть все данные безвозвратно? Сначала сделайте экспорт.')){S=fresh();save();render();setFloor(0);}}
+render();
+</script>
+</body>
+</html>
