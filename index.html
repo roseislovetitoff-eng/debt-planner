@@ -118,21 +118,26 @@ function setTab(t){['tab-overview','tab-tracker','tab-plan'].forEach((id,i)=>$(i
 function render(){renderOverview();renderTracker();renderPlan();}
 
 /* ---------- движок ---------- */
-function cardTotal(c){if(c.total!=null&&c.total!=='')return +c.total||0;return c.blocks.reduce((a,b)=>a+(+b.sum||0),0)+(+c.other||0);}
-function otherOf(c){return Math.max(0,(+c.total||0)-c.blocks.reduce((a,b)=>a+(+b.sum||0),0));}
+function cardTotal(c){if(c.total!=null&&c.total!=='')return Math.max(0,+c.total||0);return Math.max(0,c.blocks.reduce((a,b)=>a+Math.max(0,(+b.sum||0)-(+b.paidSum||0)),0)+(+c.other||0));}
+function otherOf(c){return Math.max(0,(+c.total||0)-c.blocks.reduce((a,b)=>a+Math.max(0,(+b.sum||0)-(+b.paidSum||0)),0));}
 function allDebt(){return S.cards.reduce((a,c)=>a+cardTotal(c),0)+S.loans.reduce((a,l)=>a+(+l.balance||0),0);}
 function leak(b,startISO){return b.due&&b.due<startISO;}
 function simulateCard(c,P,startISO){
   const rate=(+c.rate||0)/12/100;
-  let blocks=c.blocks.map(b=>({rem:+b.sum||0,due:b.due,leaked:leak(b,startISO)}));
-  let other=otherOf(c), totalPaid=0, principal=blocks.reduce((a,b)=>a+b.rem,0)+other;
-  let d=new Date(startISO+'T00:00:00'); let n=0;
+  let blocks=c.blocks.map(b=>({rem:Math.max(0,(+b.sum||0)-(+b.paidSum||0)),due:b.due,leaked:leak(b,startISO)})).filter(b=>b.rem>0);
+  let other=otherOf(c), totalPaid=0;
+  const principal=blocks.reduce((a,b)=>a+b.rem,0)+other;
+  let d=new Date(startISO+'T00:00:00'); let n=0; let under=false;
+  if(principal<=1)return{date:d,totalPaid:0,overpay:0};
   while(blocks.reduce((a,b)=>a+b.rem,0)+other>1&&n<700){
     n++;
     const monthStart=new Date(d.getFullYear(),d.getMonth(),1);
-    blocks.forEach(b=>{if(!b.leaked&&b.rem>0&&b.due&&b.due<iso(monthStart)){b.leaked=true;other+=b.rem;}});
+    blocks.forEach(b=>{if(!b.leaked&&b.due&&b.due<iso(monthStart))b.leaked=true;});
+    blocks.forEach(b=>{if(b.leaked&&b.rem>0)b.rem*=1+rate;});
     other*=1+rate;
     let pay=(n===1?(Math.min(+c.payDay||15,28)>=d.getDate()):1)?P:0;
+    const need=blocks.reduce((a,b)=>a+b.rem,0)+other;
+    if(pay>need)pay=need;
     totalPaid+=pay;
     blocks.sort((x,y)=>(x.due||'9999')<(y.due||'9999')?-1:1);
     for(const b of blocks){if(pay<=0)break;if(b.rem>0&&b.leaked){const t=Math.min(pay,b.rem);b.rem-=t;pay-=t;}}
@@ -140,8 +145,10 @@ function simulateCard(c,P,startISO){
     other-=pay;if(other<0)other=0;
     d=new Date(d.getFullYear(),d.getMonth()+1,1);
   }
-  return{date:d,totalPaid,overpay:totalPaid-principal};
+  if(blocks.reduce((a,b)=>a+b.rem,0)+other>1)under=true;
+  return{date:d,totalPaid,overpay:totalPaid-principal,under};
 }
+
 function aggregate(P,startISO){
   const tot=allCardsDebt(); if(tot<=0)return null;
   let worst=null;
@@ -241,7 +248,7 @@ function askPayCard(ci){const c=S.cards[ci];openModal('Внести на «'+(c.
   const blocks=c.blocks.filter(b=>!b.paidFull).sort((x,y)=>(x.due||'9999')<(y.due||'9999')?-1:1);
   let rest=n;
   for(const b of blocks){if(rest<=0)break;const brem=(+b.sum||0)-(+b.paidSum||0);if(brem<=0)continue;const t=Math.min(rest,brem);b.paidSum=(+b.paidSum||0)+t;if(b.paidSum>=+b.sum)b.paidFull=true;rest-=t;}
-  if(rest>0)c.other=(+c.other||0)-rest;
+  if(c.total!=null&&c.total!=='')c.total=Math.max(0,(+c.total||0)-n);else c.other=(+c.other||0)-rest;
   S.cash=(+S.cash||0)-n;S.payments.push({d:TODAY,sum:n,target:c.name||'Кредитка'});
   save();render();toast('Внесено '+R2(n)+' ₽ · деньги сейчас: '+R2f(S.cash)+' ₽');});}
 function askPayLoan(li){const l=S.loans[li];openModal('Платёж по «'+(l.name||'кредиту')+'»','Сумма, ₽ — спишется из свободных денег',n=>{if(n<=0){toast('Сумма должна быть больше нуля');return;}
@@ -329,13 +336,17 @@ function renderPlan(){
   h+='<div class="card"><h2>План: когда закончится яма</h2>';
   h+='<div class="row"><div><label>Сколько реально вносите на кредитки в месяц, ₽</label><input class="inp" type="number" value="'+P+'" onchange="S.planAmount=+this.value||0;save();setTimeout(render,0)"></div><div><label>Подушка: цель, ₽ (0 — не копить)</label><input class="inp" type="number" value="'+(S.cushion.goal||'')+'" onchange="S.cushion.goal=+this.value||0;save();setTimeout(render,0)"></div></div>';
   if(r&&allCardsDebt()>0){
-    h+='<div class="tiles" style="margin-top:10px">';
-    h+='<div class="tile"><div class="tl">ДАТА СВОБОДЫ</div><div class="big okc">'+r.date.toLocaleDateString('ru-RU',{month:'long',year:'numeric'})+'</div></div>';
-    h+='<div class="tile"><div class="tl">ПЕРЕПЛАТА</div><div class="big warn">≈'+R2(Math.max(0,r.overpay))+' ₽</div></div>';
-    h+='</div>';
-    h+='<p class="mini">Каждые +5 000 ₽ к платежу срезают месяцы и десятки тысяч переплаты. Подушка копится параллельно: до 25% взноса, пока цель не достигнута.</p>';
-    const mr=aggregate(Math.max(1000,Math.round(allCardsDebt()*0.03)),TODAY);
-    h+='<p class="mini">Минималка банка (3% от долга): при ставке 40% годовых месячные проценты — 3,33% долга, то есть больше платежа. Долг не гаснет, а растёт — поэтому вносите больше минимума.</p>';
+    if(r.under){
+      h+='<p class="mini" style="color:var(--bad)">Взнос не покрывает набегающие проценты — долг не тает. Увеличьте платёж или гасите дороже (рефинансирование).</p>';
+    } else {
+      h+='<div class="tiles" style="margin-top:10px">';
+      h+='<div class="tile"><div class="tl">ДАТА СВОБОДЫ</div><div class="big okc">'+r.date.toLocaleDateString('ru-RU',{month:'long',year:'numeric'})+'</div></div>';
+      h+='<div class="tile"><div class="tl">ПЕРЕПЛАТА</div><div class="big warn">≈'+R2(Math.max(0,r.overpay))+' ₽</div></div>';
+      h+='</div>';
+      h+='<p class="mini">Каждые +5 000 ₽ к платежу срезают месяцы и десятки тысяч переплаты. Подушка копится параллельно: до 25% взноса, пока цель не достигнута.</p>';
+      const mr=aggregate(Math.max(1000,Math.round(allCardsDebt()*0.03)),TODAY);
+      if(mr&&!mr.under)h+='<p class="mini">Если платить только минималку (3% от текущего долга, ~'+R2(Math.max(1000,Math.round(allCardsDebt()*0.03)))+' ₽/мес): свобода примерно в '+mr.date.toLocaleDateString('ru-RU',{month:'long',year:'numeric'})+', переплата ≈'+R2(Math.max(0,mr.overpay))+' ₽. Фиксированный взнос выше минималки всегда выгоднее.</p>';
+    }
   } else h+='<p class="mini">Внесите кредитку или кредит — и здесь появится дата свободы и переплата.</p>';
   h+='</div>';
 
